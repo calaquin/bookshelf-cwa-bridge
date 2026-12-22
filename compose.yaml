@@ -1,0 +1,37 @@
+services:
+  bookshelf-cwa-bridge:
+    build: .
+    image: bookshelf-cwa-bridge:0.1.0
+    container_name: bookshelf-cwa-bridge
+    user: "${PUID:-1000}:${PGID:-1000}"
+    environment:
+      TZ: "${TZ:-UTC}"
+      DRY_RUN: "${DRY_RUN:-true}"
+      SCAN_INTERVAL: "${SCAN_INTERVAL:-60}"
+      MIN_AGE_SECONDS: "${MIN_AGE_SECONDS:-30}"
+      MAX_PER_SCAN: "${MAX_PER_SCAN:-1}"
+      MAX_PENDING: "${MAX_PENDING:-3}"
+      HEALTH_PORT: "8795"
+    volumes:
+      - "${BOOKS_DIR:?Set BOOKS_DIR}:/books:ro"
+      - "${INGEST_DIR:?Set INGEST_DIR}:/ingest"
+      - "${STATE_DIR:-./state}:/state"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 96m
+    memswap_limit: 192m
+    pids_limit: 32
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8795/health', timeout=3).close()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "3"
