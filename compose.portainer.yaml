@@ -1,0 +1,10 @@
+services:
+  bookshelf-cwa-bridge:
+    pull_policy: build
+    networks:
+      - monitoring
+
+networks:
+  monitoring:
+    external: true
+    name: "${BRIDGE_NETWORK:?Set BRIDGE_NETWORK}"
